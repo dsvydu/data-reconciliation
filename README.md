@@ -46,3 +46,30 @@ Use it after migrations, ETL/ELT loads, medallion (Bronze/Silver/Gold) promotion
 
 ## Tools this maps to
 Microsoft Fabric, Azure Synapse/ADF, Databricks/PySpark, Snowflake, dbt tests, Great Expectations-style checks.
+
+## Architecture data flow
+
+```mermaid
+flowchart LR
+  S[Source system] --> I[Ingest/ETL] --> B[(Bronze)] --> SV[(Silver)] --> G[(Gold)] --> BI[BI reports]
+  S -.-> CT[Control totals source]
+  G -.-> CT2[Control totals target]
+  CT --> R{Reconciliation checks}
+  CT2 --> R
+  R -->|match| OK[Sign-off]
+  R -->|diff| D[Difference report + quarantine]
+  D --> FIX[Fix pipeline / reload]
+  FIX --> I
+```
+
+**Components:** Data flows source->Bronze/Silver/Gold->BI while reconciliation independently compares source vs target control totals, keys, and attributes for the same window. Differences are classified, quarantined, fixed at the earliest layer, and re-run to sign-off.
+
+## Artifacts
+
+| Artifact | Description | Location | Owner | Lifecycle |
+|---|---|---|---|---|
+| Recon SQL/Python scripts | Totals/keys/diffs | scripts/ | Data Engineering | Versioned, scheduled |
+| Validation rules | Thresholds/tolerances | checks/ | Data Engineering | Reviewed per dataset |
+| Recon results/reports | Evidence, sign-off | Warehouse table / BI | Data Engineering | Retained per audit |
+| Quarantine tables | Failed rows + reason | Lakehouse/warehouse | Data Engineering | Replay/purge policy |
+| Dashboards/alerts | Difference trends | BI/monitoring | BI/Data Eng | SLA alerts |
