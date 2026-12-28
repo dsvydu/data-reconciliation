@@ -32,3 +32,23 @@ Synthetic examples only. Not employer/client code or data.
 
 ## Anti-patterns
 - Comparing only row counts; netting differences; float equality; manual spreadsheet sign-off with no queries retained; fixing target rows by hand instead of the pipeline.
+
+## Architecture data flow
+
+```mermaid
+flowchart LR
+  S[Source] --> I[Ingest] --> B[(Bronze)] --> SV[(Silver)] --> G[(Gold)] --> BI[BI]
+  R{Reconciliation gate} -.-> B
+  R -.-> SV
+  R -.-> G
+```
+
+**Components:** Reconciliation gates check each medallion layer against source control totals before BI consumption. See README for detailed flow.
+
+## Artifacts
+
+| Artifact | Description | Location | Owner | Lifecycle |
+|---|---|---|---|---|
+| Scripts/rules | Checks and thresholds | scripts/, checks/ | Data Engineering | Versioned |
+| Results/quarantine | Evidence and failed rows | Warehouse/lakehouse | Data Engineering | Retained/replayed |
+| Reports/alerts | Trends and sign-off | BI/monitoring | BI/Data Eng | SLA |
